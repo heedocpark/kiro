@@ -15,14 +15,14 @@ flowchart LR
     A3 --> W1["workflow_save"]
     W1 --> T1["task_save (선행 없음)"]
     T1 --> T2["task_save (dependencies에 선행 id)"]
-    T2 --> DB["DB: task image, command 지정"]
+    T2 --> DB["image, command는 서버 기본값 (DEFAULT_WORKFLOW_*)"]
 ```
 
 1. `agent_save`로 껍데기를 draft로 만든다.
 2. `agent_version_save`로 실행 설정을 저장한다. 저장해도 자동 선택되지 않는다.
 3. `agent_save`로 `selected_version_id`와 `status=active`를 지정한다. 이 단계가 빠지면 실행되지 않는다.
 4. `workflow_save` 후 `task_save`를 선행 task부터 만든다. 후행 task의 `dependencies`에 선행 task id를 넣는다.
-5. task의 image와 command를 DB에서 바꾼다 (4장).
+5. task의 image와 command는 서버 기본값(`DEFAULT_WORKFLOW_IMAGE`, `DEFAULT_WORKFLOW_COMMAND`)으로 채워진다. 기본값 도입 전에 만든 task만 DB에서 확인한다 (4장).
 6. 실행 도구(`run_create`, `agent_run`)는 보류 상태라 사용자가 화면이나 API로 실행한다. 실행은 비용과 부작용이 있으니 요청 없이 하지 않는다.
 
 ## 2. 버전 저장 시 주의
@@ -49,22 +49,20 @@ flowchart LR
 
 ## 4. task image와 command
 
-- `task_save`로는 image와 command를 지정할 수 없다. 생성 시 `amazon/aws-cli:2.28.12` + `["env"]`로 고정된다 (`aidea-api-workflow/types/task.go` `ToModel`). 그대로 실행하면 Pod가 `env`만 찍고 끝난다.
-- 실행 시 task 정의가 run_task에 스냅샷으로 복사되므로 **실행 전에** 바꾼다.
-- 현재 사용하는 값: image `ax-harbor.cjmezzomedia.com/aidea/aidea-api-agent/dev:82`, command `["/app/workflow"]`. 태그는 배포에 따라 바뀐다.
+- `task_save`에는 image와 command 항목이 없다. 생성 시 `aidea-api-workflow/types/task.go` `ToModel`이 환경변수 `DEFAULT_WORKFLOW_IMAGE`, `DEFAULT_WORKFLOW_COMMAND`로 채운다. 값은 배포 설정에서 정한다 (예: image `ax-harbor.cjmezzomedia.com/aidea/aidea-api-agent/dev:85`, command `["/app/workflow"]`). 태그는 배포에 따라 바뀐다.
+- `DEFAULT_WORKFLOW_COMMAND`는 JSON 배열 문자열이어야 한다. 배열이 아닌 값이 저장되면 실행 때 command 해석에 실패한다.
+- 환경변수 기본값을 도입하기 전(하드코딩 `amazon/aws-cli:2.28.12` + `["env"]`)에 만든 task에는 예전 값이 남아 있다. 그대로 실행하면 Pod가 `env`만 찍고 끝난다. 이런 task는 실행 전에 SELECT로 확인하고 DB에서 바꾼다. 실행 시 task 정의가 run_task에 스냅샷으로 복사되므로 **실행 전에** 바꾼다.
 
 ```sql
--- 대상 확인 후 변경 (실행 검증은 하지 않은 쿼리)
+-- 대상 확인 (기본값 도입 전에 만든 task만 UPDATE 대상. 실행 검증은 하지 않은 쿼리)
 SELECT name, image, command FROM v2_workflow_task
 WHERE workflow_id = UNHEX(REPLACE('<workflow_id>', '-', '')) AND status = 1;
 
 UPDATE v2_workflow_task
-SET image = 'ax-harbor.cjmezzomedia.com/aidea/aidea-api-agent/dev:82',
+SET image = '<DEFAULT_WORKFLOW_IMAGE 값>',
     command = JSON_ARRAY('/app/workflow')
 WHERE workflow_id = UNHEX(REPLACE('<workflow_id>', '-', '')) AND status = 1;
 ```
-
-- task를 새로 만들면 다시 aws-cli로 채워진다. task를 추가·수정한 뒤에는 SELECT로 다시 확인한다.
 
 ## 5. prompt, goal, task, 실행 입력 나누기
 

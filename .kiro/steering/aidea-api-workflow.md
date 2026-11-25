@@ -195,7 +195,7 @@ go test ./...         # 테스트 (kubernetes pod_test 등)
 
 ## 알려진 개선 여지
 
-- `task.ToModel`이 `Image`/`Command`를 요청값이 아닌 하드코딩(`amazon/aws-cli:2.28.12`, `["env"]`)으로 넣는다. 이미지 선택(python 버전 등)을 열 때는 요청에서 이미지를 직접 받지 말고 서버 허용 목록의 키로 변환할 것.
+- `task.ToModel`이 `Image`/`Command`를 요청값이 아닌 환경변수 기본값(`DEFAULT_WORKFLOW_IMAGE`, `DEFAULT_WORKFLOW_COMMAND`, command는 JSON 배열 문자열)으로 넣는다. 이전에는 하드코딩(`amazon/aws-cli:2.28.12`, `["env"]`)이었다. 이미지 선택(python 버전 등)을 열 때는 요청에서 이미지를 직접 받지 말고 서버 허용 목록의 키로 변환할 것.
 - run 재시작 시 run 자체 상태를 `RUNNING`으로 되돌리는 처리가 없다(run은 마지막 exit hook 결과로만 갱신).
 - Task `dependencies` 검증이 없다(순환·존재하지 않는 ID는 Argo 제출 단계에서 실패하며 이때 run은 ERROR로 마감됨).
 - Pod가 task 정의를 run_task 스냅샷에서 읽으므로 API가 스냅샷 필드를 내려주지 않으면 Pod가 `run task snapshot is empty`로 실패한다(배포 순서 주의).
