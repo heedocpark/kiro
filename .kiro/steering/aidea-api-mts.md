@@ -56,6 +56,7 @@ SQL이 없어서 `store/`와 `database/`는 없다. 흐름은 `router → servic
 - `Tracker.Start`를 SQS보다 먼저 해서, 워커가 상태를 바꿀 때 요청이 이미 있다.
 - 3~5단계가 실패하면 **이 요청이 새로 선점한 키만** 되돌리고(`release`), 시작한 진행 기록을 지운다(`forget`). 이전 요청이 선점한 키는 건드리지 않는다. 정리에는 `context.WithoutCancel`을 쓴다(요청이 취소돼도 되돌려야 한다).
 - 메시지에는 글 본문도 S3 키도 담지 않는다. 글 위치는 `PostKey(request_id, board_code, post_no)`로 계산한다.
+- **요청 ID는 본문의 `request_id`와 메시지 속성 `request_id`에 모두 싣는다**(`queue.go`, `RequestIDAttribute`). SQS가 붙이는 `MessageId`(콘솔의 `ID` 열)는 정할 수 없는 값이라 요청 ID와 다르다. 이를 "ID가 바뀐다"고 오해하기 쉬우니 요청 추적은 속성이나 본문으로 한다.
 
 ### DynamoDB (테이블 하나, 항목 두 종류)
 같은 테이블(`aws.ap-northeast-2.dynamodb.mts`, 파티션 키 `id` String, TTL `expires_at`)에 둔다.
