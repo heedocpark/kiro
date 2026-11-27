@@ -6,6 +6,7 @@
 |----------|------|
 | `aidea-api-agent` | `/Users/phddy/Projects/dx/aidea-api-agent` |
 | `aidea-api-common` | `/Users/phddy/Projects/dx/aidea-api-common` |
+| `aidea-api-mts` | `/Users/phddy/Projects/dx/aidea-api-mts` |
 | `aidea-api-spinx` | `/Users/phddy/Projects/dx/aidea-api-spinx` |
 | `aidea-api-workflow` | `/Users/phddy/Projects/dx/aidea-api-workflow` |
 | `hexim` | `/Users/phddy/Projects/dx/hexim` |
