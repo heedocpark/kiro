@@ -163,7 +163,8 @@ SQL이 없어서 `store/`와 `database/`는 없다. 흐름은 `router → servic
 - 같은 게시물이 하루 안에 다시 수정돼도 키에 수정 시각이 없어 `replay`로 처리된다(첨부를 다시 받지 않음). 바로 반영하려면 `force`. `replay`는 지금 첨부 `content`를 채우지 않는다(README 미결정 7).
 - `GET /mts/changes`의 `replay_post_nos` 예측은 미구현이다. `Dedupe.Exists`가 이 용도로 남아 있다.
 - 여러 페이지에 걸친 표는 PDF 구간 경계(5페이지)에서 나뉜다. 프롬프트로는 막을 수 없다.
-- **`Dockerfile`은 API(`main.go`)만 빌드한다.** 워커(`cmd/worker`) 배포 구성은 아직 없다.
+- **이미지 하나에 바이너리 두 개**: `Dockerfile`이 `/app/aidea`(API, 기본 `CMD`)와 `/app/worker`를 빌드한다. ENTRYPOINT는 `dumb-init`이라 워커 컨테이너는 `command`가 아니라 **`args: ["/app/worker"]`**로 띄운다(지정하지 않으면 API가 한 번 더 뜬다).
+- **배포 매니페스트**(`argocd-apps/aidea/aidea-api-mts`)는 작성 중이다. 확인할 것: 서버는 `:5006`을 하드코딩하는데 매니페스트 포트·프로브·Service가 5003이다. 워커에는 `preStop: sleep`을 두지 않는다(preStop 시간도 `terminationGracePeriodSeconds` 300초에 포함돼 graceful shutdown 시간을 깎는다). 워커는 I/O 대기 위주라 CPU 기준 HPA로는 늘지 않는다.
 
 ## 테스트
 
