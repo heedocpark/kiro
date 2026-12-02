@@ -81,6 +81,7 @@ SQL이 없어서 `store/`와 `database/`는 없다. 흐름은 `router → servic
 - `ErrSkip`은 "다시 시도해도 소용없음"이다(요청이 없음·끝 상태). 소비자는 메시지를 지운다. 원인은 `er.Wrap(ErrSkip, er.WithMessage("%v", err), er.WithKeyValue("cause", err))`로 남긴다. `errors.Join`은 쓰지 않는다(아래 에러 처리 참고).
 - 실패를 언제 `failed`로 기록할지: `Consumer`가 **마지막 전달에서만** 기록한다(중간에 기록하면 끝 상태라 재시도가 막힌다). 횟수는 `mts.max_receive`이고 큐의 DLQ `maxReceiveCount`와 같아야 한다.
 - `{board}_output.json`은 읽고-합치고-쓰기라서 **같은 요청을 동시에 처리하지 않는 것**을 전제로 한다.
+- **종료(graceful shutdown)는 `Consumer.Run(ctx, grace)`가 맡는다.** 신호(ctx 취소)로는 수신만 멈추고, 처리용 ctx는 `context.WithoutCancel` 기반이라 grace(`shutdown_timeout`-15초)가 지나야 취소된다. 취소로 끊긴 메시지(`handle`의 `ctx.Err() != nil`)는 실패가 아니므로 `markFailedIfLast`를 타지 않고 `release`(가시성 0)로 돌려놓는다. 처리 성공 뒤의 `DeleteMessage`도 취소와 분리한 ctx로 한다. 이 분기를 지우면 종료 때 마지막 전달이던 요청이 `failed`가 된다.
 
 ### DynamoDB (테이블 하나, 항목 두 종류)
 같은 테이블(`aws.ap-northeast-2.dynamodb.mts`, 파티션 키 `id` String, TTL `expires_at`, 온디맨드)에 둔다.
