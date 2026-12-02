@@ -80,6 +80,8 @@ type Client interface {
 
 ## 코딩 관례
 - 에러는 커스텀 `errors` 패키지 사용. import 별칭은 `er` (`er.New`, `er.Wrap`).
+  - `Wrap`은 원본을 바꾸지 않고 원본을 원인(`Unwrap`)으로 갖는 새 에러를 만든다. 딥카피(`brunoga/deep`)는 에러 체인에서 문제가 생겨 제거됐다(`errors/README.md`에 정리). `brunoga/deep`는 `store.go`가 아직 쓴다.
+  - `errors`에 `Join`은 없다. 센티널은 `er.New(..., er.WithoutStack())` + 쓰는 지점 `er.Wrap`. 상세는 `go-conventions.md` 에러 처리.
 - 로깅은 `go.uber.org/zap` 사용.
 - 제네릭 유틸리티는 루트 패키지에 위치.
 

@@ -105,12 +105,21 @@ er.New("...", er.WithKeyValue("key", val))                // 필드 부착
 - **모든 에러는 경계를 넘을 때 `er.Wrap(err)`로 감싼다** (서비스 → 핸들러). 원본 에러를 그대로 반환하지 않는다.
 - 핸들러는 직접 에러 응답을 쓰지 않고 **에러를 반환**한다. `middleware.ErrorHandler()`가 중앙에서 `er.Error`를 풀어 `{id, message, detail}` 응답으로 렌더링한다 (404/401/403은 로깅 생략).
 - `sql.ErrNoRows`는 서비스 계층에서 `er.New("not found ...", er.WithCode(http.StatusNotFound))`로 변환한다.
+- 표준 `errors` 패키지는 import하지 않는다. `er.Is`/`er.As`/`er.New`를 쓴다.
+- **센티널(비교용 에러 값)은 `var ErrX = er.New("...", er.WithoutStack())`로 만들고, 쓰는 지점에서 `er.Wrap(ErrX, 옵션...)`으로 감싼다.**
+  - `WithoutStack` 없이 패키지 변수로 만들면 init 시점 스택이 붙는다. `Wrap`은 체인에 스택이 있으면 새로 캡처하지 않으므로 호출 지점 스택이 남지 않는다.
+  - `er.Wrap(ErrX)`를 옵션 없이 부르면 ErrX를 그대로 돌려준다(스택도 안 생김). `er.WithKeyValue(...)`나 `er.WithMessage(...)`를 하나 이상 준다.
+  - `fmt.Errorf("%w: ...", ErrX)` 대신 `er.Wrap(ErrX, er.WithMessage("..."))`. 문자열은 `"{message}: {원인}"` 순서다.
+- **`errors.Join`을 쓰지 않는다.** `er.As`가 첫 `er.Error`만 잡아 나머지 에러의 스택·코드·키값이 사라진다. 분류용 센티널에 원인을 붙이려면 `er.Wrap(ErrX, er.WithMessage("%v", err), er.WithKeyValue("cause", err))`.
+- `er.WithError(err)`는 deprecated다. 쓰지 않는다.
+- `Code()`·`Message()`·`Stack()`은 값이 없으면 안쪽 에러에서 상속한다. 업스트림 에러를 감싸 우리 에러로 바꿀 때는 `er.WithCode`를 명시한다(업스트림 404가 그대로 올라오지 않게).
 
 ## 로깅
 
 - **Uber zap** (`go.uber.org/zap`) + 파일 로테이션(`aidea-api-common/logs`, iso8601). 전역 로거는 `zap.L()`로 획득한다.
 - `fmt.Println`/`println`/`log.Printf`를 영구 코드에 남기지 않는다. (panic recover 로깅 등 불가피한 경우는 예외.)
 - 토큰·시크릿·user-token을 로그에 남기지 않는다.
+- `aidea-api-common/logs` 기본 설정에서 **error 로그 파일에는 Error 레벨만 남는다. `Warn`은 stdout으로만 나간다.** 에러 없이 대체 경로로 넘어가는 실패(폴백)를 `Warn`으로 남기면 로그 파일에서 보이지 않는다.
 
 ## 설정 / 환경
 

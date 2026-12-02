@@ -138,3 +138,11 @@ CJ MezzoMedia AI 챗봇 **앤써(AnXer)**의 외부 연동 API 게이트웨이. 
 - `anxer-tools`는 전역 `ToolStore`의 `*llm.Tool`을 **복사해서** 요청별 `Headers`를 넣는다(공유 객체 직접 수정 금지 — 동시 요청 간 headers 혼입).
 - 프롬프트 캐시는 요청의 `{"type":"cache"}` 마커(Content/Tool 목록)와 `{"role":"cache"}` 메시지로 지정하며, `*llm.Request` 바인딩으로 hexim까지 그대로 전달돼 변환 단계에서 처리된다(`Tool.Cache`/`Content.Cache` 필드는 없다). 요청의 도구는 `llm.Tools`(슬라이스, 넣은 순서 그대로 전달)이고 `tool_use` 목록의 마커는 `index.go`의 `switch t.Type` `default` 분기로 지나간다. 사용 규칙은 `openapi.yaml` `chat_request`(`messages[].role`/`content[].ttl`/`tool_use[].ttl`)에 문서화.
 - `llm.Tools`가 슬라이스라서 이름 키 접근이 없다: `store.MCP.SyncTools`는 `tool.Name`으로 순회, MCP 도구 매핑은 `mapping.Add(...)`(`make(llm.Tools, 0, n)`). 배포는 **spinx를 agent보다 먼저**(구버전 spinx는 `role: cache` 메시지를 빈 user 메시지로 처리해 Anthropic 400 가능).
+
+## 호출하는 쪽에서 겪은 제약 (aidea-api-mts에서 확인, dev 기준)
+
+- **앞단 게이트웨이(nginx)가 60초에 요청을 끊는다(`504 Gateway Time-out`, HTML 본문).** 호출자의 읽기 타임아웃을 늘려도 소용없다. 긴 작업(큰 PDF, 추론이 긴 모델)은 호출자가 나눠 보내야 한다. 측정: Gemini Pro 3.1은 이미지 위주 PDF 1쪽에 13~39초, 10쪽 구간은 504. Claude Sonnet 5.5는 1쪽 3~4초, 5쪽 10~18초.
+- **anthropic 비스트리밍 요청에 큰 `max_tokens`(60000)를 주면 500 `streaming is required for operations that may take longer than 10 minutes`.** 16000은 통과했다.
+- PDF 입력: google·anthropic·bedrock은 받고, openai는 hexim이 `PDF is not supported.`로 막는다.
+- 캐시 지점까지가 약 1,024토큰보다 짧으면 오류 없이 캐시되지 않는다. 동시에 보낸 첫 요청들은 모두 `cache_write`이고, 같은 앞부분으로 5분 안에 다시 보내야 `cache_read`가 나온다.
+- 모델 목록은 `GET /spinx/models`. 요청의 `model`은 목록 이름(`claude-sonnet-5-5`, `gemini-flash-3-8`)뿐 아니라 프로바이더 원래 이름(`gemini-3.1-pro-preview`)도 통했다.
