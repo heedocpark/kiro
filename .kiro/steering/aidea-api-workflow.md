@@ -5,7 +5,7 @@ fileMatchPattern: 'aidea-api-workflow/**'
 
 # AIDEA-API-WORKFLOW
 
-AnXer/aidea 플랫폼의 **워크플로우 오케스트레이터(Control Plane)**. DB에 정의된 Workflow/Task를 받아 **Argo Workflows(DAG)** 오브젝트로 빌드·제출하고, 각 Task를 Kubernetes Pod(컨테이너)로 실행시킨다. 실행 상태(run/run_task)는 Task Pod와 Argo 라이프사이클 훅의 HTTP 콜백으로 다시 DB에 기록한다. 실제 LLM 에이전트 실행은 Task Pod 안에서 도는 짝궁 레포 `aidea-api-workflow-agent`(Data Plane)가 담당한다.
+AnXer/aidea 플랫폼의 **워크플로우 오케스트레이터(Control Plane)**. DB에 정의된 Workflow/Task를 받아 **Argo Workflows(DAG)** 오브젝트로 빌드·제출하고, 각 Task를 Kubernetes Pod(컨테이너)로 실행시킨다. 실행 상태(run/run_task)는 Task Pod와 Argo 라이프사이클 훅의 HTTP 콜백으로 다시 DB에 기록한다. 실제 LLM 에이전트 실행은 Task Pod 안에서 도는 `aidea-api-agent/cmd/workflow` 바이너리(Data Plane)가 담당한다. 예전 별도 레포 `aidea-api-workflow-agent`는 없어졌다.
 
 - **모듈 경로**: `github.com/mz-team-ax/aidea-api-workflow`
 - **Go 버전**: 1.26.3
@@ -24,7 +24,7 @@ AnXer/aidea 플랫폼의 **워크플로우 오케스트레이터(Control Plane)*
 | `aidea-api-common` | 공용 라이브러리 | - |
 | `hexim` | 공용 프레임워크 라이브러리 | - |
 
-`go.work`가 `.`, `../aidea-api-common`, `../hexim`를 함께 묶는다. 짝궁 레포 `aidea-api-workflow-agent`가 Task Pod 안에서 도는 실행 바이너리(Data Plane)다.
+`go.work`가 `.`, `../aidea-api-common`, `../hexim`를 함께 묶는다. Task Pod 안에서 도는 실행 바이너리(Data Plane)는 `aidea-api-agent/cmd/workflow`(이미지 내 `/app/workflow`)다.
 
 ## Control Plane ↔ Data Plane
 
