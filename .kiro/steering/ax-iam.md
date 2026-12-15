@@ -54,23 +54,26 @@ org-300 ENM         슬롯 31 소유, 그룹 viewers: lee
 AWS ARN에서 `arn:{partition}:`과 `{region}`을 뺀 형식이다. 구분자는 `:`만 쓰고 `/`는 쓰지 않는다. 단일 리전이라 리전 칸이 없다.
 ```
 {service}:{org}:{resource}
-iam:org-200:group:agency-editors
+iam:200:group:15
 ```
-- `org` 칸에는 org ID가 들어간다. 플랫폼이 소유한 것은 `ax`가 들어간다(AWS 관리형 정책의 `arn:aws:iam::aws:policy/...`와 같음).
-- `resource`는 `{타입}:{이름}` 형태이고, 서비스가 제공하는 역할은 `{타입}:{서비스}:{이름}`이다. 이름에 `:`를 쓰지 않는다.
+- `org` 칸에는 org 번호가 들어간다. 플랫폼이 소유한 것은 `ax`가 들어간다(AWS 관리형 정책의 `arn:aws:iam::aws:policy/...`와 같음). org 번호는 항상 숫자라서 `ax`와 겹치지 않는다.
+- **모든 ID는 번호**다(org, 사용자, 그룹, 역할, 리소스). 표시 이름은 별도 컬럼으로 두고 바꿔도 ID가 변하지 않는다.
+- `service`, `type`은 소문자·숫자·`_`·`-`만 쓴다. 이 규칙과 숫자 ID 덕분에 값 안에 `:`가 들어가 칸이 밀리는 일이 없다.
 
 | 대상 | 형식 | 예 |
 |------|------|-----|
-| 사용자 | `iam:ax:user:{id}` | `iam:ax:user:5` |
-| 그룹 | `iam:{org}:group:{이름}` | `iam:org-200:group:agency-editors` |
-| 기본 역할 | `iam:ax:role:{서비스}:{이름}` | `iam:ax:role:readyset:viewer` |
-| 자체 역할 | `iam:{org}:role:{서비스}:{이름}` | `iam:org-200:role:readyset:agency_editor` |
-| 리소스 | `{서비스}:{org}:{타입}:{id}` | `readyset:org-200:slot:11` |
+| 사용자 | `iam:ax:user:{번호}` | `iam:ax:user:5` |
+| 그룹 | `iam:{org}:group:{번호}` | `iam:200:group:15` |
+| 기본 역할 | `iam:ax:role:{서비스}:{번호}` | `iam:ax:role:readyset:3` |
+| 자체 역할 | `iam:{org}:role:{서비스}:{번호}` | `iam:200:role:readyset:7` |
+| 리소스 | `{서비스}:{org}:{타입}:{번호}` | `readyset:200:slot:11` |
 | 액션 | `{서비스}:{타입}:{동작}` | `readyset:slot:Update` |
 
-- 액션은 리소스 이름에 붙이지 않고 항상 별도로 다룬다(판단 요청은 주체, 액션, 리소스 셋으로 들어온다). `readyset:org-200:slot:11:Update` 같은 합친 표기는 로그·화면 표시용으로만 쓴다.
+- **리소스의 소유 org는 바꿀 수 없다.** org가 있어야 리소스를 만들 수 있고, 소유 org가 이름에 들어 있다. org 이관이 필요하면 새로 만든다.
+- 판단 요청에는 org를 따로 보내지 않고 **리소스 이름의 org만** 쓴다. 서비스는 리소스 이름을 자기 DB의 `org_id` 컬럼으로 만드는 함수 한 곳에서만 만든다(사용자 입력으로 만들지 않는다).
+- 액션은 리소스 이름에 붙이지 않고 항상 별도로 다룬다(판단 요청은 주체, 액션, 리소스 셋이다). `readyset:200:slot:11:Update` 같은 합친 표기는 로그·화면 표시용으로만 쓴다.
 - 서비스는 자기 네임스페이스(`readyset`, `withset` 등)에만 액션·리소스를 등록한다. `iam`은 플랫폼만 쓴다.
-- 액션은 AWS(`s3:GetObject`)처럼 ARN이 아닌 별도 이름이고, 서비스 안에서 타입을 구분하려고 3칸(`서비스:타입:동작`)으로 한다. AWS 형식(`서비스:동작`)으로 맞출지는 미정이다.
+- 액션은 AWS(`s3:GetObject`)와 달리 서비스 안에서 타입을 구분하려고 3칸(`서비스:타입:동작`)으로 한다. 타입으로 묶기(`readyset:slot:*`) 쉽기 때문이다.
 - 칸 구성과 `ax` 값은 PoC 전 안이다. 바꾸게 되면 이 표를 먼저 고친다.
 
 ## Cedar 사용
@@ -91,7 +94,6 @@ iam:org-200:group:agency-editors
 - org 관리자 owner를 org당 1명으로 제한할지(마지막 owner 보호, 소유자 이전, 소유자 비활성화 시 복구 절차, 플랫폼 관리자 강제 지정). 1명 제한이면 org 테이블 컬럼으로도 가능하다.
 - 외부 구성원 관리 부담: 에이전시 직원이 퇴사하면 광고주 org마다 그룹에서 빼야 한다. 계정 비활성화 처리로 완화한다.
 - 판단 요청의 입출력 계약(리소스 속성 형식, 서비스가 잘못 보낸 값의 처리, 서비스 신뢰 범위).
-- 액션 이름을 AWS 형식(`서비스:동작`)으로 맞출지, 3칸으로 둘지.
 - ZITADEL에서 로그아웃·비활성화를 Redis 차단 목록에 반영하는 방법(우리 API 경유 원칙 외에 토큰 검사, 이벤트 수신 여부).
 - ZITADEL 토큰 교환(`act` 클레임) 지원 범위와 안정성. ZITADEL vs Keycloak 비교는 PoC로 한다.
 - ZITADEL 라이선스(AGPL-3.0) 법무 확인, 운영 방식(EKS 직접 운영 vs 클라우드판), 로그인 수단(Google만 vs 이메일·비밀번호 추가).
