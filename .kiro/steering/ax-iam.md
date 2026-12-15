@@ -26,7 +26,7 @@ AX팀이 운영하는 **공용 인증·인가 플랫폼**. 인증은 ZITADEL, �
 ## 모델
 | 개념 | 규칙 |
 |------|------|
-| 사용자 | 플랫폼 전체에서 유일(`ax:iam::ax:user:{id}`). 여러 org에 속할 수 있다. IdP 계정은 `(issuer, sub)` → 내부 사용자 ID로 매핑한다. |
+| 사용자 | 플랫폼 전체에서 유일(`iam::ax:user:{id}`). 여러 org에 속할 수 있다. IdP 계정은 `(issuer, sub)` → 내부 사용자 ID로 매핑한다. |
 | org | 팀 또는 회사. **평면 구조**이며 org 안에 org를 두지 않는다. 광고주도 에이전시도 각자 org를 만든다. |
 | org 소유자·관리자 | 역할·그룹 체계와 **별도 매핑**으로 둔다(`org_admin(org_id, user_id, level)`, level은 owner 또는 admin). 역할로 두지 않는 이유는 역할을 만드는 주체가 org 관리자라서 순환이 생기고, 역할·그룹을 지워도 관리 권한이 남아야 하기 때문이다. |
 | 그룹 | org가 소유한다. **구성원은 다른 org 사용자도 될 수 있다**(손님). 팀 구분도 그룹으로 한다. 그룹 중첩은 1차에 없다. |
@@ -51,21 +51,21 @@ org-300 ENM         슬롯 31 소유, 그룹 viewers: lee
 - lee가 슬롯 31 Read → 허용, Update → 거부
 
 ## 이름 규칙
-AWS ARN에서 `arn:` 접두사만 뺀 형식이다. 구분자는 `:`만 쓰고 `/`는 쓰지 않는다.
+AWS ARN에서 `arn:{partition}:` 두 칸을 뺀 형식이다. 구분자는 `:`만 쓰고 `/`는 쓰지 않는다.
 ```
-{partition}:{service}:{region}:{account}:{resource}
-ax:iam::org-200:group:agency-editors
+{service}:{region}:{account}:{resource}
+iam::org-200:group:agency-editors
 ```
-- `partition`은 `ax`(AWS의 `aws`). `region`은 AWS처럼 칸을 유지하고 비워 둔다(`::`). `account` 칸에는 org ID가 들어간다. 플랫폼이 소유한 것은 `ax`가 들어간다(AWS 관리형 정책의 `arn:aws:iam::aws:policy/...`와 같음).
+- `partition`은 없다. `region`은 AWS처럼 칸을 유지하고 비워 둔다(`::`). `account` 칸에는 org ID가 들어간다. 플랫폼이 소유한 것은 `ax`가 들어간다(AWS 관리형 정책의 `arn:aws:iam::aws:policy/...`와 같음).
 - `resource`는 `{타입}:{이름}` 형태이고, 서비스가 제공하는 역할은 `{타입}:{서비스}:{이름}`이다. 이름에 `:`를 쓰지 않는다.
 
 | 대상 | 형식 | 예 |
 |------|------|-----|
-| 사용자 | `ax:iam::ax:user:{id}` | `ax:iam::ax:user:5` |
-| 그룹 | `ax:iam::{org}:group:{이름}` | `ax:iam::org-200:group:agency-editors` |
-| 기본 역할 | `ax:iam::ax:role:{서비스}:{이름}` | `ax:iam::ax:role:readyset:viewer` |
-| 자체 역할 | `ax:iam::{org}:role:{서비스}:{이름}` | `ax:iam::org-200:role:readyset:agency_editor` |
-| 리소스 | `ax:{서비스}::{org}:{타입}:{id}` | `ax:readyset::org-200:slot:11` |
+| 사용자 | `iam::ax:user:{id}` | `iam::ax:user:5` |
+| 그룹 | `iam::{org}:group:{이름}` | `iam::org-200:group:agency-editors` |
+| 기본 역할 | `iam::ax:role:{서비스}:{이름}` | `iam::ax:role:readyset:viewer` |
+| 자체 역할 | `iam::{org}:role:{서비스}:{이름}` | `iam::org-200:role:readyset:agency_editor` |
+| 리소스 | `ax:{서비스}::{org}:{타입}:{id}` | `readyset::org-200:slot:11` |
 | 액션 | `{서비스}:{타입}:{동작}` | `readyset:slot:Update` |
 
 - 이름에는 "무엇인가"만 담고 소유 관계는 `account` 칸의 org로 표현한다(경로로 넣으면 옮길 때 ID가 바뀐다).
