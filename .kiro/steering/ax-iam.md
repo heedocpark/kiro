@@ -116,5 +116,9 @@ iam:200:group:15
 
 ## 개발 환경 (예정)
 - **언어**: Go. 공통 규칙은 `go-conventions.md`를 따른다.
-- **Cedar 연동**: Go용 구현(`cedar-policy/cedar-go`)을 우선 검토한다. 지원 기능 범위(속성·`in` 계층·`has`·레코드 인덱싱 등 이 문서의 스케치가 쓰는 문법)를 PoC에서 확인한다. 부족하면 대안은 cedar-java(별도 서비스)나 WASM이다.
+- **Cedar 연동**: Go 구현 `github.com/cedar-policy/cedar-go`(Apache-2.0)를 쓴다. 라이브러리이므로 DB 조회, 정책 저장, 엔티티 생성, 캐시는 우리가 만든다. `cedar.Authorize(policySet, entities, request)`에 정책 집합, 엔티티 맵, 요청을 넘긴다.
+  - 정책(policy 데이터에서 생성한 Cedar 텍스트)은 시작 때 DB에서 읽어 메모리 `PolicySet`에 올리고, 변경 시 다시 읽는다(다중 복제 전파 방식은 미정).
+  - 엔티티(사용자·그룹·리소스)는 요청마다 만들되 사용자 단위로 캐시하고, 권한 변경 때 그 사용자 캐시를 무효화한다.
+  - README 기준 제약: 스키마 검증기는 실험 단계(`x/exp/schema`)라 의존하지 않는다(정책을 사람이 쓰지 않고 데이터에서 생성해 위험을 줄인다). partial evaluation과 정책 템플릿은 없다(목록 조회는 org 목록 방식이라 영향 없음).
+  - PoC에서 이 문서의 스케치가 쓰는 문법(속성, `in` 계층, `has`, 레코드 인덱싱)이 동작하는지 확인한다. 속성 조건(`forbid` 등)이 1차에 필요 없으면 Cedar 없이 DB 조회만으로 판단하는 방식과 비교한다. 부족하면 대안은 cedar-java(별도 서비스)나 WASM이다.
 - 기술 스택(웹 프레임워크, DB, ORM), 포트, 디렉토리 구조는 레포가 생기고 정해지면 이 파일에 추가한다. 기존 `aidea-api-*`와 같은 스택(Fiber, SQLBoiler)을 쓸지는 정해지지 않았다.
