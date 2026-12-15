@@ -65,7 +65,7 @@ iam::org-200:group:agency-editors
 | 그룹 | `iam::{org}:group:{이름}` | `iam::org-200:group:agency-editors` |
 | 기본 역할 | `iam::ax:role:{서비스}:{이름}` | `iam::ax:role:readyset:viewer` |
 | 자체 역할 | `iam::{org}:role:{서비스}:{이름}` | `iam::org-200:role:readyset:agency_editor` |
-| 리소스 | `ax:{서비스}::{org}:{타입}:{id}` | `readyset::org-200:slot:11` |
+| 리소스 | `{서비스}::{org}:{타입}:{id}` | `readyset::org-200:slot:11` |
 | 액션 | `{서비스}:{타입}:{동작}` | `readyset:slot:Update` |
 
 - 이름에는 "무엇인가"만 담고 소유 관계는 `account` 칸의 org로 표현한다(경로로 넣으면 옮길 때 ID가 바뀐다).
