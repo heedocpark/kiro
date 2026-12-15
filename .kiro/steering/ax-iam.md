@@ -26,7 +26,7 @@ AX팀이 운영하는 **공용 인증·인가 플랫폼**. 인증은 ZITADEL, �
 ## 모델
 | 개념 | 규칙 |
 |------|------|
-| 사용자 | 플랫폼 전체에서 유일(`iam::user/{id}`). 여러 org에 속할 수 있다. IdP 계정은 `(issuer, sub)` → 내부 사용자 ID로 매핑한다. |
+| 사용자 | 플랫폼 전체에서 유일(`arn:ax:iam::ax:user:{id}`). 여러 org에 속할 수 있다. IdP 계정은 `(issuer, sub)` → 내부 사용자 ID로 매핑한다. |
 | org | 팀 또는 회사. **평면 구조**이며 org 안에 org를 두지 않는다. 광고주도 에이전시도 각자 org를 만든다. |
 | org 소유자·관리자 | 역할·그룹 체계와 **별도 매핑**으로 둔다(`org_admin(org_id, user_id, level)`, level은 owner 또는 admin). 역할로 두지 않는 이유는 역할을 만드는 주체가 org 관리자라서 순환이 생기고, 역할·그룹을 지워도 관리 권한이 남아야 하기 때문이다. |
 | 그룹 | org가 소유한다. **구성원은 다른 org 사용자도 될 수 있다**(손님). 팀 구분도 그룹으로 한다. 그룹 중첩은 1차에 없다. |
@@ -51,21 +51,27 @@ org-300 ENM         슬롯 31 소유, 그룹 viewers: lee
 - lee가 슬롯 31 Read → 허용, Update → 거부
 
 ## 이름 규칙
-AWS ARN과 같은 고정 칸 형식이다. 서비스 칸 `iam`은 플랫폼 소유, 나머지는 서비스가 소유한다. 일부 칸이 해당 없으면 AWS처럼 비워 둔다(`::`).
+AWS ARN과 같은 형식이다. 구분자는 `:`만 쓰고 `/`는 쓰지 않는다.
+```
+arn:{partition}:{service}:{region}:{account}:{resource}
+arn:ax:iam::org-200:group:agency-editors
+```
+- `partition`은 `ax`(AWS의 `aws`). `region`은 AWS처럼 칸을 유지하고 비워 둔다(`::`). `account` 칸에는 org ID가 들어간다. 플랫폼이 소유한 것은 `ax`가 들어간다(AWS 관리형 정책의 `arn:aws:iam::aws:policy/...`와 같음).
+- `resource`는 `{타입}:{이름}` 형태이고, 서비스가 제공하는 역할은 `{타입}:{서비스}:{이름}`이다. 이름에 `:`를 쓰지 않는다.
 
 | 대상 | 형식 | 예 |
 |------|------|-----|
-| 사용자 | `iam::user/{id}` | `iam::user/5` |
-| 그룹 | `iam:{org}:group/{이름}` | `iam:org-200:group/agency-editors` |
-| 기본 역할 | `iam:{플랫폼 표시}:role/{서비스}/{이름}` | `iam:ax:role/readyset/viewer` |
-| 자체 역할 | `iam:{org}:role/{서비스}/{이름}` | `iam:org-200:role/readyset/agency_editor` |
-| 리소스 | `{서비스}:{org}:{타입}/{id}` | `readyset:org-200:slot/11` |
+| 사용자 | `arn:ax:iam::ax:user:{id}` | `arn:ax:iam::ax:user:5` |
+| 그룹 | `arn:ax:iam::{org}:group:{이름}` | `arn:ax:iam::org-200:group:agency-editors` |
+| 기본 역할 | `arn:ax:iam::ax:role:{서비스}:{이름}` | `arn:ax:iam::ax:role:readyset:viewer` |
+| 자체 역할 | `arn:ax:iam::{org}:role:{서비스}:{이름}` | `arn:ax:iam::org-200:role:readyset:agency_editor` |
+| 리소스 | `arn:ax:{서비스}::{org}:{타입}:{id}` | `arn:ax:readyset::org-200:slot:11` |
 | 액션 | `{서비스}:{타입}:{동작}` | `readyset:slot:Update` |
 
-- 이름에는 "무엇인가"만 담고 소유 관계를 경로로 넣지 않는다(옮기면 ID가 바뀐다). 소유는 칸의 org로 표현한다.
-- 기본 역할의 소유 칸 값(`ax`)은 AWS의 `aws`에 해당하는 임시 표시다. org ID와 겹치지 않게 정해야 한다.
+- 이름에는 "무엇인가"만 담고 소유 관계는 `account` 칸의 org로 표현한다(경로로 넣으면 옮길 때 ID가 바뀐다).
 - 서비스는 자기 네임스페이스(`readyset`, `withset` 등)에만 액션·리소스를 등록한다. `iam`은 플랫폼만 쓴다.
-- 칸 구분자와 `type/id` 구분 `/`는 아직 PoC 전 안이다. 바꾸게 되면 이 표를 먼저 고친다.
+- 액션은 AWS(`s3:GetObject`)처럼 ARN이 아닌 별도 이름이고, 서비스 안에서 타입을 구분하려고 3칸(`서비스:타입:동작`)으로 한다. AWS 형식(`서비스:동작`)으로 맞출지는 미정이다.
+- `partition` 값 `ax`와 칸 구성은 PoC 전 안이다. 바꾸게 되면 이 표를 먼저 고친다.
 
 ## Cedar 사용
 - 역할별 정책을 `role_action` 데이터로 만든다. 부여가 늘어도 정책 수는 늘지 않는다.
@@ -85,7 +91,7 @@ AWS ARN과 같은 고정 칸 형식이다. 서비스 칸 `iam`은 플랫폼 소�
 - org 관리자 owner를 org당 1명으로 제한할지(마지막 owner 보호, 소유자 이전, 소유자 비활성화 시 복구 절차, 플랫폼 관리자 강제 지정). 1명 제한이면 org 테이블 컬럼으로도 가능하다.
 - 외부 구성원 관리 부담: 에이전시 직원이 퇴사하면 광고주 org마다 그룹에서 빼야 한다. 계정 비활성화 처리로 완화한다.
 - 판단 요청의 입출력 계약(리소스 속성 형식, 서비스가 잘못 보낸 값의 처리, 서비스 신뢰 범위).
-- 이름 규칙의 구분자와 접두사(`/`, `ax:` 같은 접두사 사용 여부).
+- 액션 이름을 AWS 형식(`서비스:동작`)으로 맞출지, 3칸으로 둘지.
 - ZITADEL에서 로그아웃·비활성화를 Redis 차단 목록에 반영하는 방법(우리 API 경유 원칙 외에 토큰 검사, 이벤트 수신 여부).
 - ZITADEL 토큰 교환(`act` 클레임) 지원 범위와 안정성. ZITADEL vs Keycloak 비교는 PoC로 한다.
 - ZITADEL 라이선스(AGPL-3.0) 법무 확인, 운영 방식(EKS 직접 운영 vs 클라우드판), 로그인 수단(Google만 vs 이메일·비밀번호 추가).
